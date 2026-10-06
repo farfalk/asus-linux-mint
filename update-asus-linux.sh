@@ -116,7 +116,10 @@ Options:
                      the latest release. Downgrades are allowed.
   --rollback         Reinstall the previous .deb from $CACHE_DIR.
   --no-gui           Skip rog-control-center (equivalent to ASUS_INSTALL_ROG_GUI=0).
-  --yes, -y          Do not prompt for confirmation.
+  --yes, -y          Do not prompt for confirmation. Warning: this also
+                     skips the "discard local changes?" prompt, so any
+                     uncommitted modifications in the asusctl source
+                     checkout will be silently discarded.
   --notify           With --check, also send a desktop notification.
   --install-timer    Install a weekly user systemd timer that checks for
                      updates and notifies. It never builds or installs.
@@ -318,6 +321,7 @@ do_check() {
 
     if [ -z "$latest" ]; then
         print_error "Could not determine the latest release tag from $UPSTREAM_URL"
+        print_error "Check your network connection, or run with --tag to pin a specific version."
         exit 1
     fi
 
@@ -354,6 +358,7 @@ do_update() {
         target="$(get_latest_tag)"
         if [ -z "$target" ]; then
             print_error "Could not determine the latest release tag from $UPSTREAM_URL"
+            print_error "Check your network connection, or run with --tag to pin a specific version."
             exit 1
         fi
     fi
