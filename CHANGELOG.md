@@ -21,6 +21,7 @@ and this project follows Linux Mint release versioning with patch numbers.
 - Uninstaller: detect whether the installation is the `asusctl-ogc` package or an unmanaged file-based one. Packaged installs are removed with `apt remove` so dpkg's database stays consistent, with an optional prompt to clear the rollback package cache; unmanaged installs keep the previous file-by-file removal.
 - Updater: do not enable or disable the static `asusd.service` (it is D-Bus activated and has no `[Install]` section).
 - Updater: use `asusctl info` for status reporting instead of the unsupported `--version` flag.
+- Installer: pin asusctl to stable release 6.4.0 (`e6c1469`) instead of 6.3.11. Upstream's latest tag 6.5.0 has an `asusd-user` startup panic (tokio `block_on` inside a runtime), so it stays reachable only via `update-asus-linux.sh`, which now auto-rolls back when the post-install health check fails.
 
 ### Fixed
 - Updater: install `asusd-user.service` explicitly. Upstream declares `install-data-asusd_user` as `.PHONY` but gives it no recipe, so `make install` silently skips the user unit.

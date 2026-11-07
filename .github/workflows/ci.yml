@@ -192,7 +192,7 @@ jobs:
           cargo install cargo-audit --version "$CARGO_AUDIT_VERSION" --locked
 
       - name: Audit asusctl dependencies
-        run: cargo audit --file assets/asusctl-6.3.11-Cargo.lock
+        run: cargo audit --file assets/asusctl-6.4.0-Cargo.lock
 
       - name: Audit optional supergfxctl dependencies
         run: cargo audit --file assets/supergfxctl-5.2.7-Cargo.lock

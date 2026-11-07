@@ -35,11 +35,11 @@ SUPPORTED_UBUNTU_VERSION="24.04"
 
 # Pinned upstream revisions. Keeping these immutable prevents an upstream branch
 # change from silently becoming privileged code on user systems.
-ASUSCTL_VERSION="6.3.11"
-ASUSCTL_COMMIT="4d8a45b3bcd36f0434a9e802ad84fc842b13ea63"
+ASUSCTL_VERSION="6.4.0"
+ASUSCTL_COMMIT="e6c1469ccf2a745c6a1aff763852df90066c6baa"
 ASUSCTL_REPO="https://github.com/OpenGamingCollective/asusctl.git"
-ASUSCTL_LOCK_SHA256="92f9f3635b2522c8e407712fe1962ee1d41f46f96827482f31dac57afa821237"
-ASUSCTL_LOCK_URL="https://raw.githubusercontent.com/andreas-glaser/asus-linux-mint/main/assets/asusctl-6.3.11-Cargo.lock"
+ASUSCTL_LOCK_SHA256="75a83ecab80010ab35cbfa78cc05938fe0c01c18e1a177254f76e2e47281d1f4"
+ASUSCTL_LOCK_URL="https://raw.githubusercontent.com/andreas-glaser/asus-linux-mint/main/assets/asusctl-6.4.0-Cargo.lock"
 SUPERGFXCTL_VERSION="5.2.7"
 SUPERGFXCTL_COMMIT="a86383e1b2f32d4f87f8dd47f0d6b06690877c64"
 SUPERGFXCTL_REPO="https://gitlab.com/asus-linux/supergfxctl.git"
@@ -256,7 +256,7 @@ install_verified_dependency_lock() {
     print_status "Verified $component dependency lock ($expected_hash)."
 }
 
-# asusctl 6.3.11's system units contain one directive unavailable in the
+# asusctl's system units contain one directive unavailable in the
 # systemd 255 used by Mint 22.3 and Ubuntu 24.04, and use an invalid non-boolean
 # value for another. Normalize
 # those two lines so the intended control-group protection is actually enabled
