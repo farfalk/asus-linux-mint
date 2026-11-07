@@ -265,9 +265,31 @@ enable_user_service() {
         return 0
     fi
 
+    # A previous crash loop may have left the unit masked; enable/restart on a
+    # masked unit is a no-op, so unmask first.
+    systemctl --user unmask asusd-user.service 2>/dev/null || true
     systemctl --user enable asusd-user.service 2>/dev/null || true
     systemctl --user restart asusd-user.service 2>/dev/null || true
     print_status "asusd-user.service enabled and restarted for $USER."
+}
+
+# Give freshly installed services a moment, then confirm they are actually
+# running. A binary can abort on startup (upstream regression) and systemd
+# masks the unit after repeated failures — the caller can use this to roll
+# back instead of reporting success on a broken install.
+verify_daemon_health() {
+    sleep "${ASUS_HEALTHCHECK_DELAY:-2}"
+
+    local failed=0
+    if ! sudo systemctl is-active --quiet asusd.service 2>/dev/null; then
+        print_warning "asusd.service is not active after install."
+        failed=1
+    fi
+    if ! systemctl --user is-active --quiet asusd-user.service 2>/dev/null; then
+        print_warning "asusd-user.service is not active after install."
+        failed=1
+    fi
+    return "$failed"
 }
 
 # Keep the three most recent packages so rollback has something to fall back to

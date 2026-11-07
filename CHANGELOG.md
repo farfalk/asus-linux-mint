@@ -14,6 +14,8 @@ and this project follows Linux Mint release versioning with patch numbers.
 - Uninstaller: remove the user-level `asus-linux-update-check` timer and service if present.
 - Uninstaller: warn when a running `rog-control-center` process is still on the previous binary after an update.
 - README: "Updating" section covering the update, rollback and package-removal workflow.
+- `make-dpkg.sh`: new `verify_daemon_health()` post-install check confirming `asusd` and `asusd-user` are actually running (delay configurable via `ASUS_HEALTHCHECK_DELAY`).
+- Updater: new `find_previous_deb()` helper shared by `--rollback` and the automatic rollback path.
 
 ### Changed
 - Uninstaller: detect whether the installation is the `asusctl-ogc` package or an unmanaged file-based one. Packaged installs are removed with `apt remove` so dpkg's database stays consistent, with an optional prompt to clear the rollback package cache; unmanaged installs keep the previous file-by-file removal.
@@ -26,6 +28,9 @@ and this project follows Linux Mint release versioning with patch numbers.
 - Installer `--dpkg`: explicitly start and enable `asusd.service` and `asus-shutdown.service` after `apt install`, because the postinst upgrade branch uses `try-restart` which is a no-op when services are stopped (e.g. after an uninstall+reinstall cycle).
 - postinst: always run `systemctl enable asus-shutdown.service` before the fresh/upgrade branch, so the unit is enabled regardless of whether dpkg treats the install as fresh or an upgrade.
 - Tests: mock `notify-send` to prevent real desktop notifications during test runs (D-Bus bypasses stdout redirection).
+- `make-dpkg.sh`: `enable_user_service()` now unmasks `asusd-user.service` before enabling/restarting it — after a crash loop systemd masks the unit, and enable on a masked unit is a no-op, so a previously crashed service stayed dead even after a good reinstall.
+- Updater: after installing a new .deb, a failed health check now triggers an automatic rollback to the newest cached older .deb (re-verified afterwards) instead of reporting success on a broken install — e.g. the asusctl 6.5.0 `asusd-user` tokio "runtime within a runtime" panic.
+- Installer `--dpkg`: warn when a service fails the post-install health check.
 
 ## [22.3.3] - 2026-08-09
 

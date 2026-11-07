@@ -396,12 +396,68 @@ do_update() {
     deb_path="$(build_deb "$target")"
     install_deb "$deb_path"
     enable_user_service
+    if ! verify_daemon_health; then
+        auto_rollback "$target"
+    fi
     warn_stale_gui "$target"
     prune_cache
 
     echo
     print_success "asusctl updated to $target."
     show_post_update "$target"
+}
+
+# Print the newest cached .deb whose version differs from $1, or nothing when
+# no rollback candidate exists.
+find_previous_deb() {
+    local installed="$1"
+    local candidates deb deb_version
+
+    [ -d "$CACHE_DIR" ] || return 0
+    mapfile -t candidates < <(find "$CACHE_DIR" -maxdepth 1 -name "${PKG_NAME}_*.deb" -printf '%T@ %p\n' \
+        | sort -rn | cut -d' ' -f2-)
+    [ ${#candidates[@]} -gt 0 ] || return 0
+
+    for deb in "${candidates[@]}"; do
+        deb_version="$(dpkg-deb -f "$deb" Version 2>/dev/null || true)"
+        if [ -n "$deb_version" ] && [ "$deb_version" != "$installed" ]; then
+            echo "$deb"
+            return 0
+        fi
+    done
+    return 0
+}
+
+# After a failed health check, install the newest cached .deb that differs
+# from the installed version and re-verify. Exits non-zero when no rollback
+# candidate exists or the fallback is unhealthy too.
+auto_rollback() {
+    local broken="$1"
+    local installed previous
+
+    installed="$(get_installed_version)"
+    previous="$(find_previous_deb "$installed")"
+
+    if [ -z "$previous" ]; then
+        print_error "asusctl $broken has a failing service and no cached package to roll back to."
+        print_error "Recover manually, e.g.: sudo apt install $CACHE_DIR/<older>.deb"
+        exit 1
+    fi
+
+    print_warning "asusctl $broken did not start cleanly; rolling back to $(basename "$previous")..."
+    if ! confirm "Install $(basename "$previous")"; then
+        print_error "Run '$(basename "$0") --rollback' to recover manually."
+        exit 1
+    fi
+
+    install_deb "$previous"
+    enable_user_service
+    if verify_daemon_health; then
+        print_success "Rolled back to $(dpkg-deb -f "$previous" Version); services are healthy."
+        exit 0
+    fi
+    print_error "Rollback to $(basename "$previous") also failed the health check."
+    exit 1
 }
 
 do_rollback() {
@@ -422,15 +478,7 @@ do_rollback() {
         exit 1
     fi
 
-    previous=""
-    local deb deb_version
-    for deb in "${candidates[@]}"; do
-        deb_version="$(dpkg-deb -f "$deb" Version 2>/dev/null || true)"
-        if [ -n "$deb_version" ] && [ "$deb_version" != "$installed" ]; then
-            previous="$deb"
-            break
-        fi
-    done
+    previous="$(find_previous_deb "$installed")"
 
     if [ -z "$previous" ]; then
         print_error "No cached package older than the installed version ($installed) is available."

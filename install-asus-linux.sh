@@ -671,6 +671,9 @@ install_asusctl_dpkg() {
     deb_path="$(build_deb "$ASUSCTL_VERSION")"
     install_deb "$deb_path"
     enable_user_service
+    if ! verify_daemon_health; then
+        print_warning "A service did not start cleanly — check 'systemctl status asusd.service' and 'systemctl --user status asusd-user.service'."
+    fi
 
     # Safety net: the postinst runs as root during dpkg configure, but when
     # upgrading from a deinstall ok config-files state, dpkg passes the old

@@ -338,6 +338,37 @@ MOCK_INSTALLED_VERSION=""
 CACHE_DIR="$ORIG_CACHE_DIR"
 
 # ---------------------------------------------------------------------------
+# 24b. find_previous_deb — newest cached .deb whose version differs from installed
+# ---------------------------------------------------------------------------
+FP_CACHE="$TEST_ROOT/find-previous-cache"
+mkdir -p "$FP_CACHE"
+touch "$FP_CACHE/${PKG_NAME}_6.4.0_amd64.deb"
+touch -d "2024-01-05" "$FP_CACHE/${PKG_NAME}_6.4.0_amd64.deb"
+touch "$FP_CACHE/${PKG_NAME}_6.3.10_amd64.deb"
+touch -d "2024-01-01" "$FP_CACHE/${PKG_NAME}_6.3.10_amd64.deb"
+
+CACHE_DIR="$FP_CACHE"
+prev="$(find_previous_deb "6.4.0")"
+[[ "$prev" == *"${PKG_NAME}_6.3.10_amd64.deb" ]] || fail "find_previous_deb should return 6.3.10 when 6.4.0 installed, got '$prev'"
+
+prev="$(find_previous_deb "9.9.9")"
+[[ "$prev" == *"${PKG_NAME}_6.4.0_amd64.deb" ]] || fail "find_previous_deb should return newest cached (6.4.0) when installed version unknown, got '$prev'"
+
+CACHE_DIR="/nonexistent/asus-linux-mint-abc123"
+prev="$(find_previous_deb "6.4.0")"
+[[ -z "$prev" ]] || fail "find_previous_deb should be empty when cache dir is missing, got '$prev'"
+
+# Only the installed version cached -> empty (nothing to roll back to)
+ONLY_CUR2="$TEST_ROOT/only-current-2"
+mkdir -p "$ONLY_CUR2"
+touch "$ONLY_CUR2/${PKG_NAME}_6.4.0_amd64.deb"
+CACHE_DIR="$ONLY_CUR2"
+prev="$(find_previous_deb "6.4.0")"
+[[ -z "$prev" ]] || fail "find_previous_deb should be empty when only current version is cached, got '$prev'"
+
+CACHE_DIR="$ORIG_CACHE_DIR"
+
+# ---------------------------------------------------------------------------
 # 25-28. do_check
 # ---------------------------------------------------------------------------
 UPSTREAM_REPO="$TEST_REPO"

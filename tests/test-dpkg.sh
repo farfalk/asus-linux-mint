@@ -545,6 +545,33 @@ assert_true "enable_user_service calls systemctl --user enable" \
     $(grep -q "enable" "$MOCK_SYSTEMCTL_LOG" && echo 0 || echo 1)
 assert_true "enable_user_service calls systemctl --user restart" \
     $(grep -q "restart" "$MOCK_SYSTEMCTL_LOG" && echo 0 || echo 1)
+assert_true "enable_user_service calls systemctl --user unmask (crash-loop may have masked the unit)" \
+    $(grep -q "unmask" "$MOCK_SYSTEMCTL_LOG" && echo 0 || echo 1)
+
+# ---------------------------------------------------------------------------
+# 38. verify_daemon_health — 0 when is-active succeeds, 1 when a service failed
+# ---------------------------------------------------------------------------
+echo "=== verify_daemon_health ==="
+
+rc=0
+ASUS_HEALTHCHECK_DELAY=0 verify_daemon_health || rc=$?
+assert_true "verify_daemon_health returns 0 when all services are active" $([ $rc -eq 0 ] && echo 0 || echo 1)
+
+# Swap the systemctl mock: user-service is-active fails (the 6.5.0 crash-loop
+# scenario), system is-active succeeds.
+cp "$MOCK_BIN/systemctl" "$TEST_ROOT/systemctl.bak"
+cat > "$MOCK_BIN/systemctl" <<'MOCK'
+#!/bin/bash
+case "$*" in
+    --user*is-active*) exit 3 ;;
+    *) exit 0 ;;
+esac
+MOCK
+chmod +x "$MOCK_BIN/systemctl"
+rc=0
+ASUS_HEALTHCHECK_DELAY=0 verify_daemon_health 2>/dev/null || rc=$?
+assert_true "verify_daemon_health returns 1 when asusd-user failed" $([ $rc -eq 1 ] && echo 0 || echo 1)
+mv "$TEST_ROOT/systemctl.bak" "$MOCK_BIN/systemctl"
 
 # ---------------------------------------------------------------------------
 # Summary
