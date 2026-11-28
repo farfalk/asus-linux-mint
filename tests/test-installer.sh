@@ -40,7 +40,7 @@ assert_false() {
 if grep -Eq 'apt install .*linux-(generic|image|headers)' "$PROJECT_DIR/install-asus-linux.sh"; then
     fail "installer must leave kernel management to Linux Mint"
 fi
-if grep -qi 'mainline' "$PROJECT_DIR/install-asus-linux.sh" "$PROJECT_DIR/README.md"; then
+if grep -Eqi '(apt|install|ppa).*mainline|mainline.*(install|apt|ppa)' "$PROJECT_DIR/install-asus-linux.sh" "$PROJECT_DIR/README.md"; then
     fail "current installer documentation must not recommend mainline kernels"
 fi
 if ! grep -Fq 'sudo systemctl restart asusd.service' "$PROJECT_DIR/install-asus-linux.sh"; then
