@@ -573,6 +573,29 @@ ASUS_HEALTHCHECK_DELAY=0 verify_daemon_health 2>/dev/null || rc=$?
 assert_true "verify_daemon_health returns 1 when asusd-user failed" $([ $rc -eq 1 ] && echo 0 || echo 1)
 mv "$TEST_ROOT/systemctl.bak" "$MOCK_BIN/systemctl"
 
+# 38b. asusd-user unit absent (future asusctl release drops the daemon,
+# upstream PR #421): health check must pass even if is-active would fail,
+# and enable_user_service must skip enable/restart.
+cp "$MOCK_BIN/systemctl" "$TEST_ROOT/systemctl.bak"
+cat > "$MOCK_BIN/systemctl" <<'MOCK'
+#!/bin/bash
+echo "$*" >> "${MOCK_SYSTEMCTL_LOG}"
+case "$*" in
+    --user*show*LoadState*) echo "not-found"; exit 0 ;;
+    --user*is-active*) exit 3 ;;
+    *) exit 0 ;;
+esac
+MOCK
+chmod +x "$MOCK_BIN/systemctl"
+rc=0
+ASUS_HEALTHCHECK_DELAY=0 verify_daemon_health 2>/dev/null || rc=$?
+assert_true "verify_daemon_health returns 0 when asusd-user unit is not shipped" $([ $rc -eq 0 ] && echo 0 || echo 1)
+rm -f "$MOCK_SYSTEMCTL_LOG"
+enable_user_service
+assert_true "enable_user_service skips enable when asusd-user unit is not shipped" \
+    $(grep -q "enable asusd-user" "$MOCK_SYSTEMCTL_LOG" && echo 1 || echo 0)
+mv "$TEST_ROOT/systemctl.bak" "$MOCK_BIN/systemctl"
+
 # ---------------------------------------------------------------------------
 # Summary
 # ---------------------------------------------------------------------------

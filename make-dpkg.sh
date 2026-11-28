@@ -258,6 +258,13 @@ warn_stale_gui() {
 enable_user_service() {
     systemctl --user daemon-reload 2>/dev/null || true
 
+    # Newer asusctl releases drop asusd-user entirely (upstream PR #421), so
+    # the unit may legitimately not exist — nothing to enable then.
+    if [[ "$(systemctl --user show asusd-user.service -p LoadState --value 2>/dev/null || echo not-found)" == "not-found" ]]; then
+        print_status "asusd-user.service is not shipped by this asusctl version; skipping."
+        return 0
+    fi
+
     if ! systemctl --user list-unit-files 2>/dev/null | grep -q "^asusd-user\.service"; then
         print_warning "asusd-user.service is not visible in this session."
         print_warning "After the next login, enable it with:"
@@ -285,9 +292,13 @@ verify_daemon_health() {
         print_warning "asusd.service is not active after install."
         failed=1
     fi
-    if ! systemctl --user is-active --quiet asusd-user.service 2>/dev/null; then
-        print_warning "asusd-user.service is not active after install."
-        failed=1
+    # asusd-user is optional: newer asusctl releases no longer ship the unit
+    # (upstream PR #421), and an absent unit must not fail the health check.
+    if [[ "$(systemctl --user show asusd-user.service -p LoadState --value 2>/dev/null || echo not-found)" != "not-found" ]]; then
+        if ! systemctl --user is-active --quiet asusd-user.service 2>/dev/null; then
+            print_warning "asusd-user.service is not active after install."
+            failed=1
+        fi
     fi
     return "$failed"
 }

@@ -334,11 +334,10 @@ sudo apt-mark hold xserver-xorg-core xserver-common xserver-xorg-legacy xserver-
 As of 2026-11-28 `noble-security` still ships `2:21.1.12-1ubuntu1.5`, so this hold skips no security update; `1.6` through `1.9` are bug-fix SRUs. Recheck that assumption before every release upgrade: Mint 27 carries the same patch set on the Ubuntu 26.04 base, and the `1.5` fallback does not exist there.
 
 **asusctl 6.5.0: `asusd-user` panics on startup:**
-Upstream's latest tag (6.5.0, 13 September 2026) fails in `asusd-user` with a tokio `block_on` inside a runtime, which is why the installer pins 6.4.0. An installation moved to 6.5.0 through `update-asus-linux.sh` can keep the user daemon off, or return to the pinned release:
+Upstream's latest tag (6.5.0, 13 September 2026) fails in `asusd-user` with a tokio `block_on` inside a runtime, which is why the installer pins 6.4.0. Upstream is removing `asusd-user` entirely in its next release ([PR #421](https://github.com/OpenGamingCollective/asusctl/pull/421)), so on 6.5.0 the intended state is the user daemon disabled — no rollback needed for this bug alone:
 
 ```bash
-systemctl --user mask asusd-user.service
-./update-asus-linux.sh --rollback
+systemctl --user disable --now asusd-user.service
 ```
 
 **Kernel: stay on the supported HWE stack:**

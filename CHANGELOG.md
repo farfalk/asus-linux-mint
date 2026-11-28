@@ -32,6 +32,7 @@ and this project follows Linux Mint release versioning with patch numbers.
 - `make-dpkg.sh`: `enable_user_service()` now unmasks `asusd-user.service` before enabling/restarting it — after a crash loop systemd masks the unit, and enable on a masked unit is a no-op, so a previously crashed service stayed dead even after a good reinstall.
 - Updater: after installing a new .deb, a failed health check now triggers an automatic rollback to the newest cached older .deb (re-verified afterwards) instead of reporting success on a broken install — e.g. the asusctl 6.5.0 `asusd-user` tokio "runtime within a runtime" panic.
 - Installer `--dpkg`: warn when a service fails the post-install health check.
+- `make-dpkg.sh`: `verify_daemon_health()` and `enable_user_service()` treat a missing `asusd-user.service` (LoadState=not-found) as OK — upstream removes the daemon in its next release (asusctl PR #421), and an absent unit must not trigger the auto-rollback.
 
 ## [22.3.3] - 2026-08-09
 
