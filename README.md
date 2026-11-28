@@ -320,6 +320,30 @@ ASUS_BUILD_DIR="$(mktemp -d)" ./install-asus-linux.sh
 # Re-run after reviewing the first build error; the pinned checkout is preserved.
 ```
 
+### Known Upstream Issues
+
+**X fails to start when a monitor is attached to the dGPU (Linux Mint 22.3 / Ubuntu 24.04):**
+`xserver-xorg-core` 2:21.1.12-1ubuntu1.7 and newer backport upstream's `boot_display` promotion ([LP #2136140](https://bugs.launchpad.net/ubuntu/+source/xorg-server/+bug/2136140)). On hybrid AMD/NVIDIA laptops the AMD iGPU becomes the primary device and the NVIDIA GPU is demoted to a modesetting GPU screen. With a monitor wired to the NVIDIA HDMI output, X then exits with `(EE) modeset(G0): Failed to create pixmap` and LightDM restarts in a loop, leaving a text console. Reported for this hardware family in [LP #2173622](https://bugs.launchpad.net/ubuntu/+source/xorg-server/+bug/2173622); `1ubuntu1.8` and `1ubuntu1.9` still fail.
+
+Hold the four packages at the working build until the fix lands:
+
+```bash
+sudo apt-mark hold xserver-xorg-core xserver-common xserver-xorg-legacy xserver-xephyr
+```
+
+As of 2026-11-28 `noble-security` still ships `2:21.1.12-1ubuntu1.5`, so this hold skips no security update; `1.6` through `1.9` are bug-fix SRUs. Recheck that assumption before every release upgrade: Mint 27 carries the same patch set on the Ubuntu 26.04 base, and the `1.5` fallback does not exist there.
+
+**asusctl 6.5.0: `asusd-user` panics on startup:**
+Upstream's latest tag (6.5.0, 13 September 2026) fails in `asusd-user` with a tokio `block_on` inside a runtime, which is why the installer pins 6.4.0. An installation moved to 6.5.0 through `update-asus-linux.sh` can keep the user daemon off, or return to the pinned release:
+
+```bash
+systemctl --user mask asusd-user.service
+./update-asus-linux.sh --rollback
+```
+
+**Kernel: stay on the supported HWE stack:**
+Mint 22.3's HWE kernel is the supported choice for ASUS hardware. On Strix Point systems (for example the Ryzen AI 9 HX 370) the 7.0 to 7.1 transition regressed s2idle resume ([kernel.org #221694](https://bugzilla.kernel.org/show_bug.cgi?id=221694)), and the Ubuntu kernel carries display workarounds that mainline builds do not. Mainline kernels are unsupported and receive no security updates.
+
 ### Support Information
 
 When reporting issues, please include:
